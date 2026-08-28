@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>중3 수학 - 예각의 삼각비</title>
+    <style>
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            font-family: 'Times New Roman', serif;
+            background-color: #f8f9fa;
+            margin: 20px;
+        }
+        h1 {
+            font-family: sans-serif;
+            color: #1e293b;
+            margin-bottom: 20px;
+        }
+        /* 버튼 메뉴 스타일 */
+        .nav-container {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .nav-btn {
+            padding: 12px 36px;
+            font-size: 20px;
+            font-weight: bold;
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            border: 2px solid #cbd5e1;
+            background-color: white;
+            color: #475569;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .nav-btn:hover {
+            border-color: #94a3b8;
+            background-color: #f1f5f9;
+        }
+        .nav-btn.active-sin {
+            background-color: #2563eb;
+            color: white;
+            border-color: #2563eb;
+        }
+        .nav-btn.active-cos {
+            background-color: #16a34a;
+            color: white;
+            border-color: #16a34a;
+        }
+        .nav-btn.active-tan {
+            background-color: #d90429;
+            color: white;
+            border-color: #d90429;
+        }
+        
+        #canvas-container {
+            background: white;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            border-radius: 8px;
+            padding: 10px;
+        }
+        canvas {
+            border: 1px solid #ccc;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>예각의 삼각비</h1>
+
+    <div class="nav-container">
+        <button class="nav-btn active-sin" id="btnSin" onclick="switchMode('sin')">sin</button>
+        <button class="nav-btn" id="btnCos" onclick="switchMode('cos')">cos</button>
+        <button class="nav-btn" id="btnTan" onclick="switchMode('tan')">tan</button>
+    </div>
+
+    <div id="canvas-container">
+        <canvas id="trigCanvas" width="950" height="550"></canvas>
+    </div>
+
+<script>
+const canvas = document.getElementById('trigCanvas');
+const ctx = canvas.getContext('2d');
+
+// 좌표계 설정
+const originX = 70;
+const originY = 440;
+const radius = 340; // 반지름 1에 대응하는 피셀 크기
+
+let currentMode = 'sin'; // 'sin', 'cos', 'tan'
+let angleRad = Math.PI / 4; // 초기 각도 45도
+let isDragging = false;
+
+// 모드 전환 함수
+function switchMode(mode) {
+    currentMode = mode;
+    
+    // 버튼 스타일 업데이트
+    document.getElementById('btnSin').className = 'nav-btn' + (mode === 'sin' ? ' active-sin' : '');
+    document.getElementById('btnCos').className = 'nav-btn' + (mode === 'cos' ? ' active-cos' : '');
+    document.getElementById('btnTan').className = 'nav-btn' + (mode === 'tan' ? ' active-tan' : '');
+    
+    draw();
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // 주요 좌표 및 삼각비 계산
+    const B_x = originX + radius * Math.cos(angleRad);
+    const B_y = originY - radius * Math.sin(angleRad);
+    const A_x = B_x;
+    const A_y = originY;
+
+    const C_x = originX + radius;
+    const C_y = originY;
+    const D_x = C_x;
+    const D_y = originY - radius * Math.tan(angleRad);
+
+    const sinVal = Math.sin(angleRad);
+    const cosVal = Math.cos(angleRad);
+    const tanVal = Math.tan(angleRad);
+    const angleDeg = (angleRad * 180 / Math.PI).toFixed(1);
+
+    // ==========================================
+    // 1. 축 및 기초 사분원 그리기
+    // ==========================================
+
+    // x축, y축
+    ctx.beginPath();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#333';
+    ctx.moveTo(originX - 20, originY);
+    ctx.lineTo(originX + radius + 70, originY);
+    ctx.moveTo(originX, originY + 20);
+    ctx.lineTo(originX, originY - radius - 40);
+    ctx.stroke();
+
+    // 축 라벨 (Times New Roman Italic)
+    ctx.font = 'italic 20px "Times New Roman"';
+    ctx.fillStyle = '#333';
+    ctx.fillText('x', originX + radius + 75, originY + 5);
+    ctx.fillText('y', originX - 5, originY - radius - 45);
+    ctx.fillText('O', originX - 25, originY + 25);
+
+    // 사분원 (반지름 1)
+    ctx.beginPath();
+    ctx.arc(originX, originY, radius, -Math.PI / 2, 0, false);
+    ctx.strokeStyle = '#999';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 5]);
+    ctx.stroke();
+    ctx.setLineDash([]); // 실선 복구
+
+    // ==========================================
+    // 2. 선택된 삼각비별 도형 강조 그리기
+    // ==========================================
+
+    if (currentMode === 'sin' || currentMode === 'cos') {
+        // 직각삼각형 OAB
+        // 선분 OB (빗변)
+        ctx.beginPath();
+        ctx.moveTo(originX, originY);
+        ctx.lineTo(B_x, B_y);
+        ctx.strokeStyle = '#2b2d42';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // 선분 BA (높이 / sin)
+        ctx.beginPath();
+        ctx.moveTo(B_x, B_y);
+        ctx.lineTo(A_x, A_y);
+        ctx.strokeStyle = currentMode === 'sin' ? '#2563eb' : '#94a3b8';
+        ctx.lineWidth = currentMode === 'sin' ? 4 : 1.5;
+        ctx.stroke();
+
+        // 선분 OA (밑변 / cos)
+        ctx.beginPath();
+        ctx.moveTo(originX, originY);
+        ctx.lineTo(A_x, A_y);
+        ctx.strokeStyle = currentMode === 'cos' ? '#16a34a' : '#94a3b8';
+        ctx.lineWidth = currentMode === 'cos' ? 4 : 1.5;
+        ctx.stroke();
+
+        // 직각 표시 (각 BAO)
+        const sqSize = 12;
+        ctx.beginPath();
+        ctx.moveTo(A_x - sqSize, A_y);
+        ctx.lineTo(A_x - sqSize, A_y - sqSize);
+        ctx.lineTo(A_x, A_y - sqSize);
+        ctx.strokeStyle = '#333';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // 변의 길이 수치 표시
+        ctx.font = 'bold 30px "Times New Roman"';
+        // OB = 1
+        ctx.fillStyle = '#2b2d42';
+        ctx.fillText('1', (originX + B_x)/2 - 18, (originY + B_y)/2 - 12);
+
+        // OA (cos)
+        ctx.fillStyle = currentMode === 'cos' ? '#16a34a' : '#64748b';
+        ctx.fillText(`${cosVal.toFixed(4)}`, (originX + A_x)/2 - 35, originY + 35);
+
+        // BA (sin)
+        ctx.fillStyle = currentMode === 'sin' ? '#2563eb' : '#64748b';
+        ctx.fillText(`${sinVal.toFixed(4)}`, B_x + 12, (B_y + A_y)/2 + 10);
+
+        // 점 라벨 A, B
+        ctx.font = 'italic bold 22px "Times New Roman"';
+        ctx.fillStyle = '#d90429';
+        ctx.beginPath(); ctx.arc(B_x, B_y, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText('B', B_x + 8, B_y - 8);
+
+        ctx.fillStyle = '#333';
+        ctx.beginPath(); ctx.arc(A_x, A_y, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText('A', A_x - 5, A_y + 65);
+
+    } else if (currentMode === 'tan') {
+        // --- 캔버스 영역 내 클리핑 처리 (화면을 벗어나도 선이 계속 보이도록 조치) ---
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, 545, canvas.height); // 왼쪽 그래프 영역 클리핑 영역 정의
+        ctx.clip();
+
+        // 선분 OD (빗변 연장선) - 화면 상단 끝까지 제한 없이 그리기
+        ctx.beginPath();
+        ctx.moveTo(originX, originY);
+        ctx.lineTo(D_x, D_y);
+        ctx.strokeStyle = '#2b2d42';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // 선분 CD (접선 / tan) - 화면 상단 끝까지 연결
+        ctx.beginPath();
+        ctx.moveTo(C_x, C_y);
+        ctx.lineTo(D_x, D_y);
+        ctx.strokeStyle = '#d90429';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        ctx.restore(); // 클리핑 해제
+
+        // 선분 OC (밑변 = 1)
+        ctx.beginPath();
+        ctx.moveTo(originX, originY);
+        ctx.lineTo(C_x, C_y);
+        ctx.strokeStyle = '#16a34a';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // 직각 표시 (각 DCO)
+        const sqSize = 12;
+        ctx.beginPath();
+        ctx.moveTo(C_x - sqSize, C_y);
+        ctx.lineTo(C_x - sqSize, C_y - sqSize);
+        ctx.lineTo(C_x, C_y - sqSize);
+        ctx.strokeStyle = '#333';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // 변의 길이 표시
+        ctx.font = 'bold 30px "Times New Roman"';
+        ctx.fillStyle = '#16a34a';
+        ctx.fillText('1', (originX + C_x)/2 - 10, originY + 35); // OC = 1
+
+        // tan 수치 표시 위치 조정 (화면 위로 넘어갈 경우 캔버스 상단 근처에 고정)
+        ctx.fillStyle = '#d90429';
+        const displayCD_y = Math.max(100, Math.min((C_y + D_y)/2 + 10, originY - 100));
+        ctx.fillText(`${tanVal.toFixed(4)}`, C_x + 15, displayCD_y);
+
+        // 점 라벨 C, D
+        ctx.font = 'italic bold 22px "Times New Roman"';
+        ctx.fillStyle = '#333';
+        ctx.beginPath(); ctx.arc(C_x, C_y, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText('C', C_x + 8, C_y - 8);
+
+        // 점 D (화면 내부 보일 때 및 상단 경계선 위치에 맞춰 동적 표기)
+        const displayD_y = Math.max(20, D_y);
+        ctx.fillStyle = '#d90429';
+        ctx.beginPath(); ctx.arc(D_x, displayD_y, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText('D', D_x + 8, displayD_y + 5);
+    }
+
+    // 각 부채꼴 및 각도 값 표시 (공통)
+    ctx.beginPath();
+    ctx.arc(originX, originY, 50, -angleRad, 0, false);
+    ctx.fillStyle = 'rgba(230, 57, 70, 0.2)';
+    ctx.lineTo(originX, originY);
+    ctx.fill();
+
+    const textAngle = angleRad / 2;
+    const textX = originX + 90 * Math.cos(textAngle);
+    const textY = originY - 90 * Math.sin(textAngle);
+    ctx.font = 'bold 32px "Times New Roman"';
+    ctx.fillStyle = '#d90429';
+    ctx.fillText(`${angleDeg}°`, textX - 15, textY + 10);
+
+    // x=1 및 C점 기본 표시
+    ctx.font = '22px "Times New Roman"';
+    ctx.fillStyle = '#333';
+    ctx.fillText('1', C_x - 5, C_y + 25);
+
+    // ==========================================
+    // 3. 오른쪽 영역: 선택된 삼각비 전용 설명 패널
+    // ==========================================
+    
+    const panelX = 570;
+
+    // 구획선
+    ctx.beginPath();
+    ctx.moveTo(panelX - 25, 30);
+    ctx.lineTo(panelX - 25, 510);
+    ctx.strokeStyle = '#e5e7eb';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 헬퍼 함수: 선분 상단 선(overline) 그리기
+    function drawOverlineText(text, x, y, font = 'italic 24px "Times New Roman"', color = '#333') {
+        ctx.font = font;
+        ctx.fillStyle = color;
+        ctx.fillText(text, x, y);
+        
+        const metrics = ctx.measureText(text);
+        ctx.beginPath();
+        ctx.moveTo(x, y - 20);
+        ctx.lineTo(x + metrics.width, y - 20);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+    }
+
+    let startY = 180;
+
+    if (currentMode === 'sin') {
+        // --- SIN 상세 정리 ---
+        ctx.font = 'italic bold 28px "Times New Roman"';
+        ctx.fillStyle = '#2563eb';
+        ctx.fillText(`sin ${angleDeg}°  = `, panelX, startY);
+
+        drawOverlineText('BA', panelX + 150, startY - 15, 'italic bold 22px "Times New Roman"', '#2563eb');
+        ctx.beginPath();
+        ctx.moveTo(panelX + 145, startY - 8);
+        ctx.lineTo(panelX + 185, startY - 8);
+        ctx.strokeStyle = '#333';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        drawOverlineText('BO', panelX + 150, startY + 20, 'italic bold 22px "Times New Roman"', '#333');
+
+        ctx.font = '24px "Times New Roman"';
+        ctx.fillStyle = '#333';
+        ctx.fillText(`=  ${sinVal.toFixed(4)} / 1`, panelX + 200, startY);
+
+        ctx.font = 'bold 32px "Times New Roman"';
+        ctx.fillStyle = '#2563eb';
+        ctx.fillText(`=  ${sinVal.toFixed(4)}`, panelX + 150, startY + 80);
+
+    } else if (currentMode === 'cos') {
+        // --- COS 상세 정리 ---
+        ctx.font = 'italic bold 28px "Times New Roman"';
+        ctx.fillStyle = '#16a34a';
+        ctx.fillText(`cos ${angleDeg}°  = `, panelX, startY);
+
+        drawOverlineText('OA', panelX + 150, startY - 15, 'italic bold 22px "Times New Roman"', '#16a34a');
+        ctx.beginPath();
+        ctx.moveTo(panelX + 145, startY - 8);
+        ctx.lineTo(panelX + 185, startY - 8);
+        ctx.strokeStyle = '#333';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        drawOverlineText('BO', panelX + 150, startY + 20, 'italic bold 22px "Times New Roman"', '#333');
+
+        ctx.font = '24px "Times New Roman"';
+        ctx.fillStyle = '#333';
+        ctx.fillText(`=  ${cosVal.toFixed(4)} / 1`, panelX + 200, startY);
+
+        ctx.font = 'bold 32px "Times New Roman"';
+        ctx.fillStyle = '#16a34a';
+        ctx.fillText(`=  ${cosVal.toFixed(4)}`, panelX + 150, startY + 80);
+
+    } else if (currentMode === 'tan') {
+        // --- TAN 상세 정리 ---
+        ctx.font = 'italic bold 28px "Times New Roman"';
+        ctx.fillStyle = '#d90429';
+        ctx.fillText(`tan ${angleDeg}°  = `, panelX, startY);
+
+        drawOverlineText('CD', panelX + 150, startY - 15, 'italic bold 22px "Times New Roman"', '#d90429');
+        ctx.beginPath();
+        ctx.moveTo(panelX + 145, startY - 8);
+        ctx.lineTo(panelX + 185, startY - 8);
+        ctx.strokeStyle = '#333';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        drawOverlineText('OC', panelX + 150, startY + 20, 'italic bold 22px "Times New Roman"', '#333');
+
+        ctx.font = '24px "Times New Roman"';
+        ctx.fillStyle = '#333';
+        if (angleDeg >= 90) {
+            ctx.fillText(`=  정의되지 않음 (∞)`, panelX + 200, startY);
+        } else {
+            ctx.fillText(`=  ${tanVal.toFixed(4)} / 1`, panelX + 200, startY);
+            ctx.font = 'bold 32px "Times New Roman"';
+            ctx.fillStyle = '#d90429';
+            ctx.fillText(`=  ${tanVal.toFixed(4)}`, panelX + 150, startY + 80);
+        }
+    }
+}
+
+// 각도 업데이트 함수
+function updateAngle(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const mouseX = clientX - rect.left;
+    const mouseY = clientY - rect.top;
+
+    const dx = mouseX - originX;
+    const dy = originY - mouseY;
+
+    let newAngle = Math.atan2(dy, dx);
+
+    // 0도 ~ 89.5도 제한 (tan가 무한대로 넘어갈 때 튕기는 현상 방지)
+    const minAngle = 0;
+    const maxAngle = (89.5 * Math.PI) / 180;
+
+    if (newAngle < minAngle) newAngle = minAngle;
+    if (newAngle > maxAngle) newAngle = maxAngle;
+
+    angleRad = newAngle;
+    draw();
+}
+
+// 이벤트 리스너 (마우스/터치 대응)
+canvas.addEventListener('mousedown', (e) => { isDragging = true; updateAngle(e.clientX, e.clientY); });
+window.addEventListener('mousemove', (e) => { if (isDragging) updateAngle(e.clientX, e.clientY); });
+window.addEventListener('mouseup', () => { isDragging = false; });
+
+canvas.addEventListener('touchstart', (e) => { isDragging = true; updateAngle(e.touches[0].clientX, e.touches[0].clientY); });
+window.addEventListener('touchmove', (e) => { if (isDragging) updateAngle(e.touches[0].clientX, e.touches[0].clientY); });
+window.addEventListener('touchend', () => { isDragging = false; });
+
+// 초기 실행
+draw();
+</script>
+
+</body>
+</html>
